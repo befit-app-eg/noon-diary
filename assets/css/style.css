@@ -379,6 +379,11 @@ body::before{
 .tabbar a.is-on{color:var(--gold)}
 .tabbar svg{width:21px;height:21px}
 @media(min-width:960px){.tabbar{display:none} body{padding-bottom:0}}
+/* badge lane: leave room at the bottom of the tab bar so the host badge never covers the tabs */
+@media(max-width:959px){
+  .tabbar{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
+  .shell{padding-bottom:calc(var(--tab-h) + 104px)}
+}
 
 /* ---------- lock ---------- */
 .lock{
