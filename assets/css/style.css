@@ -760,3 +760,25 @@ body::before{
 .date-main{font-size:clamp(29px,4.6vw,38px)}
 .day-head{padding-bottom:12px}
 .entry-text{min-height:180px}
+
+/* ---- ضبط أخير للسماء ---- */
+.sky-hero{
+  background:
+    radial-gradient(70% 90% at 20% -10%, color-mix(in srgb,var(--gold) 26%,transparent), transparent 62%),
+    radial-gradient(120% 60% at 50% 108%, color-mix(in srgb,var(--gold) 10%,transparent), transparent 70%),
+    linear-gradient(180deg,
+      color-mix(in srgb,var(--gold) 24%, var(--paper-2)),
+      color-mix(in srgb,var(--paper-2) 84%, var(--paper)) 62%,
+      var(--paper-2));
+}
+[data-theme="night"] .sky-hero{
+  background:
+    radial-gradient(70% 90% at 18% -10%, color-mix(in srgb,var(--gold) 16%,transparent), transparent 62%),
+    linear-gradient(180deg,#221C16,#1B1611 70%,var(--paper-2));
+}
+.sky-hero .orb{inset-inline-start:26%;top:8px}
+.sky-hero .cl{background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--paper-2) 70%,#dfe9f2))}
+[data-theme="night"] .sky-hero .cl{background:linear-gradient(180deg,color-mix(in srgb,var(--paper-3) 86%,#fff),var(--paper-3))}
+.sky-hero .cl1{inset-inline-start:4%;top:36px}
+.sky-hero .cl2{inset-inline-start:62%;top:14px}
+.sky-hero .cl3{inset-inline-start:38%;top:56px;opacity:.55}
