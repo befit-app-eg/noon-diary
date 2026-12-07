@@ -60,9 +60,24 @@
     'مين الشخص اللي نفسك تقعدي معاه من غير موبايل؟'
   ];
   const TAGS = ['شغل', 'بيت', 'عيلة', 'صحة', 'خروجة', 'فكرة', 'حلم', 'تعب', 'فرح'];
+  const PALETTES = [
+    { id: 'sky', name: 'سما', sw: 'linear-gradient(135deg,#EAF3FA,#3A7CA5)' },
+    { id: 'white', name: 'أبيض', sw: 'linear-gradient(135deg,#FFFFFF,#D8D4CB)' },
+    { id: 'warm', name: 'دافي', sw: 'linear-gradient(135deg,#FBF6EA,#B4863C)' },
+    { id: 'calm', name: 'هادي', sw: 'linear-gradient(135deg,#EDF1EA,#6E8B6A)' },
+    { id: 'rose', name: 'ورد', sw: 'linear-gradient(135deg,#F9EDEC,#B4676A)' },
+    { id: 'flower', name: 'زهور', sw: 'linear-gradient(135deg,#FBF4E6,#C98B7A)' }
+  ];
+  const FONTS = [
+    { id: 'amiri', name: 'كلاسيك', css: '"Amiri","Amiri Latin",serif' },
+    { id: 'ruqaa', name: 'رقعة', css: '"Aref Ruqaa",serif' },
+    { id: 'cairo', name: 'حديث', css: '"Cairo","Cairo Latin",sans-serif' }
+  ];
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
 
   /* ---------- state ---------- */
-  const DEFAULT = { v: 1, entries: {}, settings: { theme: 'paper', pin: null, lastPrompt: null } };
+  const DEFAULT = { v: 1, entries: {}, settings: { theme: 'paper', palette: 'sky', pin: null, font: 'amiri' } };
   let S = JSON.parse(JSON.stringify(DEFAULT));
   const UI = { q: '', tag: null, ready: false };
   let db = null, idbOK = true, saveTimer = null;
@@ -92,7 +107,7 @@
       try { const raw = localStorage.getItem('noon.diary'); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (_) {}
     }
     S.entries = S.entries || {};
-    S.settings = Object.assign({ theme: 'paper', pin: null, lastPrompt: null }, S.settings || {});
+    S.settings = Object.assign({ theme: 'paper', palette: 'sky', pin: null, font: 'amiri' }, S.settings || {});
     UI.ready = true;
   }
   async function persist() {
@@ -114,7 +129,9 @@
   const blank = (date) => ({ date, mood: 0, text: '', gratitude: '', small: '', tags: [], photos: [], prompt: null, updatedAt: 0 });
   const getEntry = (date) => S.entries[date] || blank(date);
   const hasContent = (e) => !!(e && ((e.text || '').trim() || (e.gratitude || '').trim() || (e.small || '').trim() || e.mood || (e.tags || []).length || (e.photos || []).length));
-  const plural = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? ar(n) + ' ' + few : ar(n) + ' ' + many);
+  const W = ['صفر', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة', 'عشرة'];
+  const num = (n) => (n <= 10 ? W[n] : ar(n));
+  const plural = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? num(n) + ' ' + few : ar(n) + ' ' + many);
   const countWords = (t) => { const s = (t || '').trim(); return s ? s.split(/\s+/).length : 0; };
   const timeLabel = (ts) => { const d = new Date(ts); const h = d.getHours(); return `${ar(p2(h % 12 || 12))}:${ar(p2(d.getMinutes()))} ${h < 12 ? 'ص' : 'م'}`; };
 
@@ -186,7 +203,7 @@
     return `<div class="card">
       <div class="streak">
         <div class="streak-num">${ar(n)}</div>
-        <div class="streak-txt"><b>${n === 1 ? 'يوم واحد ورا بعض' : ar(n) + ' أيام ورا بعض'}</b>أطول سلسلة: ${best === 1 ? 'يوم واحد' : ar(best) + ' أيام'}</div>
+        <div class="streak-txt"><b>${n === 1 ? 'يوم واحد ورا بعض' : num(n) + ' أيام ورا بعض'}</b>أطول سلسلة: ${best === 1 ? 'يوم واحد' : num(best) + ' أيام'}</div>
       </div>
       <div class="week-dots">${days.join('')}</div>
     </div>`;
@@ -250,6 +267,8 @@
     const e = getEntry(date), d = dateOf(date), isToday = date === todayISO();
     const words = countWords(e.text);
     const prompt = PROMPTS[promptIndexFor(date, e)];
+    const pal = S.settings.palette || 'sky';
+    const font = S.settings.font || 'amiri';
     const tags = e.tags || [];
     return `<div class="layout fade-in">
       <section class="card day-card">
@@ -276,13 +295,22 @@
           ${MOODS.map((m) => `<button class="mood ${e.mood === m.v ? 'is-on' : ''}" data-act="mood" data-v="${m.v}" data-date="${date}" aria-pressed="${e.mood === m.v}" title="${m.l}">${face(m.v)}<span>${m.l}</span></button>`).join('')}
         </div>
 
+        <div class="photos" id="photoRow">
+          ${(e.photos || []).map((p, i) => `<div class="photo"><img src="${p}" alt="صورة من اليوم"><button data-act="delphoto" data-i="${i}" data-date="${date}" aria-label="شيل الصورة">×</button></div>`).join('')}
+          <label class="photo-add">＋<span>صورة</span><input type="file" accept="image/*" multiple data-photos data-date="${date}" hidden></label>
+        </div>
+
         <div class="entry-wrap">
           <textarea class="entry-text" data-field="text" data-date="${date}" placeholder="اكتبي اللي نفسك تقوليه… مفيش حد هيكتبه غيرك.">${esc(e.text)}</textarea>
         </div>
         <div class="entry-foot">
           <span class="save-chip" id="wordsChip"><b>${words ? ar(words) + ' كلمة' : 'لسه فاضية'}</b></span>
-          <span class="save-chip" id="saveState"><i class="dot"></i><b>${e.updatedAt ? 'اتحفظ ' + timeLabel(e.updatedAt) : 'بيتحفظ لوحده'}</b></span>
+          <span style="display:flex;align-items:center;gap:10px">
+            ${SR ? `<button class="mic" data-act="mic" data-date="${date}" title="اكتبي بصوتك" aria-label="اكتبي بصوتك">${micIcon}</button>` : ''}
+            <span class="save-chip" id="saveState"><i class="dot"></i><b>${e.updatedAt ? 'اتحفظ ' + timeLabel(e.updatedAt) : 'بيتحفظ لوحده'}</b></span>
+          </span>
         </div>
+        ${SR ? '' : '<p class="mic-note">المايك مش مدعوم في المتصفح ده. استخدمي مايك الكيبورد: دوسي على أيقونة المايك في كيبورد الموبايل واتكلمي، والكلام هينزل هنا.</p>'}
 
         <div class="suggest">
           <span class="quote">”</span>
@@ -308,9 +336,14 @@
           <input class="tag-input" data-field="tagnew" data-date="${date}" placeholder="+ وسم" enterkeyhint="done" aria-label="زودي وسم">
         </div>
 
-        <div class="photos" id="photoRow">
-          ${(e.photos || []).map((p, i) => `<div class="photo"><img src="${p}" alt="صورة من اليوم"><button data-act="delphoto" data-i="${i}" data-date="${date}" aria-label="شيل الصورة">×</button></div>`).join('')}
-          <label class="photo-add">＋<span>صورة</span><input type="file" accept="image/*" multiple data-photos data-date="${date}" hidden></label>
+
+        <div class="fmt">
+          <div class="fmt-g"><span class="fmt-l">المظهر</span>
+            ${PALETTES.map((g) => `<button class="sw ${pal === g.id ? 'on' : ''}" data-act="palette" data-palette="${g.id}" title="${g.name}" aria-label="مظهر ${g.name}" style="background:${g.sw}"></button>`).join('')}
+          </div>
+          <div class="fmt-g"><span class="fmt-l">الخط</span>
+            ${FONTS.map((f) => `<button class="fb ${font === f.id ? 'on' : ''}" data-act="font" data-font="${f.id}" style="font-family:${f.css}">${f.name}</button>`).join('')}
+          </div>
         </div>
 
         <div class="entry-foot" style="margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)">
@@ -333,7 +366,8 @@
 
   /* ---------- month view ---------- */
   function renderMonth(ym) {
-    const [y, m] = (ym || todayISO().slice(0, 7)).split('-').map(Number);
+    const key0 = ym || todayISO().slice(0, 7);
+    const [y, m] = key0.split('-').map(Number);
     const first = new Date(y, m - 1, 1), len = new Date(y, m, 0).getDate(), lead = col(first);
     const prev = new Date(y, m - 2, 1), next = new Date(y, m, 1);
     let cells = '';
@@ -344,22 +378,26 @@
       if (has) count++;
       const w = has ? Math.min(100, 20 + countWords(e.text) * 3) : 0;
       cells += `<button class="mcell ${has ? 'has' : ''} ${k === todayISO() ? 'today' : ''}" data-act="go" data-date="${k}">
-        <span class="n">${ar(day)}</span>
+        <span class="n">${ar(day)}${has && e.mood ? `<span class="cm" style="color:${moodColor(e.mood)}">${face(e.mood)}</span>` : ''}</span>
         ${has ? `<span class="ex">${esc((e.text || e.gratitude || e.small || '').slice(0, 70) || '—')}</span><span class="bar"><i style="width:${w}%;background:${e.mood ? moodColor(e.mood) : 'var(--gold)'}"></i></span>` : ''}
       </button>`;
     }
     const strip = MONTHS.map((name, i) => {
       const mm = `${y}-${p2(i + 1)}`;
       const c = Object.keys(S.entries).filter((k) => k.startsWith(mm) && hasContent(S.entries[k])).length;
-      const h = c ? Math.min(26, 4 + c * 3) : 2;
-      return `<button data-act="goMonth" data-ym="${mm}" class="${mm === ym ? 'is-on' : ''}" aria-label="${name}">
-        <i style="height:${h}px;background:${c ? 'color-mix(in srgb,var(--gold) 70%,transparent)' : 'var(--line-soft)'}"></i><span>${name.slice(0, 3)}</span></button>`;
+      const h = c ? Math.min(34, 9 + c * 5) : 4;
+      const gap = Math.abs(i + 1 - m);
+      const near = gap <= 2 || gap >= 10;
+      return `<button class="ym ${mm === key0 ? 'is-on' : ''} ${near ? '' : 'far'}" data-act="goMonth" data-ym="${mm}" aria-label="${name} ${y}">
+        <i style="height:${h}px"></i>
+        <b class="ym-full">${name}</b><b class="ym-num">${ar(i + 1)}</b>
+      </button>`;
     }).join('');
     return `<div class="fade-in">
       <div class="month-head">
         <div>
           <h1 class="page-title">${MONTHS[m - 1]} ${ar(y)}</h1>
-          <p class="page-sub">${plural(count, 'صفحة واحدة', 'صفحتين', 'صفحات', 'صفحة')} في الشهر ده · أطول سلسلة ${plural(bestStreak(), 'يوم واحد', 'يومين', 'أيام', 'يوم')}${topTag() ? ' · أكتر وسم: ' + esc(topTag()) : ''}</p>
+          <p class="page-sub">${plural(count, 'صفحة واحدة', 'صفحتين', 'صفحات', 'صفحة')} في الشهر ده · أطول سلسلة: ${plural(bestStreak(), 'يوم واحد', 'يومين', 'أيام', 'يوم')}${topTag() ? ' · أكتر وسم: ' + esc(topTag()) : ''}</p>
         </div>
         <div class="day-nav">
           <a class="icon-btn" href="#/month/${isoOf(next).slice(0, 7)}" aria-label="الشهر اللي بعده">${chev('next')}</a>
@@ -371,6 +409,7 @@
           ${SAT_FIRST.map((w) => `<div class="wd">${w}</div>`).join('')}
           ${cells}
         </div>
+        <div class="eyebrow" style="margin-top:20px">شهور ${ar(y)}</div>
         <div class="year-strip">${strip}</div>
       </div>
       <p class="page-sub" style="margin-top:14px;text-align:center">كل مربع صفحة. دوسي على أي يوم تفتحيه.</p>
@@ -462,7 +501,7 @@
         </div>
         <div class="set-row">
           <div><h3>على شاشة الموبايل</h3><p>زوّدي نون لشاشة موبايلك من قائمة المتصفح: «إضافة إلى الشاشة الرئيسية». بعدها بيفتح زي أي تطبيق وبيشتغل من غير نت.</p></div>
-          <button class="btn" data-act="install" id="installBtn" hidden>زوّديه</button>
+          <button class="btn install-top" data-act="install" id="installBtn" hidden>تثبيت</button>
         </div>
         <div class="set-row">
           <div><h3>مسح كل حاجة</h3><p>بيمسح كل الصفحات من الجهاز. مفيش رجعة بعد كده، فالنسخة الاحتياطية أهم خطوة.</p></div>
@@ -504,6 +543,13 @@
   }
 
   /* ---------- theme / lock ---------- */
+  function applyPalette() {
+    document.documentElement.dataset.palette = S.settings.palette || 'sky';
+  }
+  function applyFont() {
+    const f = FONTS.find((x) => x.id === S.settings.font) || FONTS[0];
+    document.documentElement.style.setProperty('--font-write', f.css);
+  }
   function applyTheme() {
     const t = S.settings.theme === 'night' ? 'night' : 'paper';
     document.documentElement.dataset.theme = t;
@@ -528,6 +574,58 @@
     const t = document.getElementById('toast');
     t.textContent = msg; t.classList.add('show');
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  /* ---------- sheet ---------- */
+  function sheet(title, html) {
+    const el = document.getElementById('sheet');
+    document.getElementById('sheetTitle').textContent = title;
+    document.getElementById('sheetBody').innerHTML = html;
+    el.hidden = false;
+  }
+  function closeSheet() { document.getElementById('sheet').hidden = true; }
+
+  function installFlow() {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (standalone) { sheet('نون متثبتة', '<p>التطبيق متثبت على شاشتك بالفعل. افتحيه من الأيقونة.</p>'); return; }
+    if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; return; }
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios) {
+      sheet('تثبيت نون على الآيفون', '<ol><li>افتحي الصفحة في Safari.</li><li>دوسي على زرار المشاركة (المربع اللي فوقه سهم).</li><li>اختاري «إضافة إلى الشاشة الرئيسية».</li><li>سمّيها «نون» ودوسي إضافة.</li></ol><p>بعدها هتفتح زي أي تطبيق، من غير شريط المتصفح، وبتشتغل من غير نت.</p>');
+    } else {
+      sheet('تثبيت نون', '<ol><li>من قائمة المتصفح (التلات نقط) اختاري «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</li><li>لو مش لاقية الاختيار، افتحي الصفحة في Chrome على أندرويد.</li></ol><p>بعد التثبيت هتشتغل من غير نت.</p>');
+    }
+  }
+
+  let recog = null;
+  function startDictation(date, btn) {
+    if (!SR) { sheet('المايك مش متاح هنا', '<p>المتصفح ده مش بيدعم تحويل الكلام لنص. استخدمي مايك الكيبورد: دوسي على أيقونة المايك في كيبورد الموبايل واتكلمي، والكلام هينزل في الصفحة.</p>'); return; }
+    if (recog) { recog.stop(); return; }
+    const ta = document.querySelector('.entry-text[data-date="' + date + '"]');
+    const base = (ta ? ta.value : getEntry(date).text) || '';
+    const r = new SR();
+    r.lang = 'ar-EG'; r.continuous = true; r.interimResults = true;
+    let finalTxt = '';
+    r.onresult = (ev) => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const res = ev.results[i];
+        if (res.isFinal) finalTxt += res[0].transcript + ' ';
+        else interim += res[0].transcript;
+      }
+      const val = (base ? base.replace(/\s*$/, ' ') : '') + finalTxt + interim;
+      if (ta) { ta.value = val; ta.scrollTop = ta.scrollHeight; }
+      touch(date, { text: val });
+      const w = countWords(val), c = document.getElementById('wordsChip');
+      if (c) c.innerHTML = `<b>${w ? ar(w) + ' كلمة' : 'لسه فاضية'}</b>`;
+    };
+    r.onerror = (ev) => {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('لازم تسمحي للمتصفح بالمايك');
+      else if (ev.error === 'no-speech') toast('مسمعتش حاجة، جرّبي تاني');
+    };
+    r.onend = () => { recog = null; if (btn) btn.classList.remove('is-rec'); };
+    try { r.start(); recog = r; if (btn) btn.classList.add('is-rec'); toast('بتسمعك… اتكلمي'); }
+    catch (e) { recog = null; toast('مش عارف أشغّل المايك'); }
   }
 
   /* ---------- export / import ---------- */
@@ -574,7 +672,7 @@
   /* ---------- events ---------- */
   let deferredPrompt = null;
   function paint() {
-    applyTheme();
+    applyTheme(); applyFont(); applyPalette();
     render();
     if (S.settings.pin && S.settings.pin.hash) lockUI(true);
   }
@@ -641,6 +739,10 @@
         await persist(); render(); toast('اتمسحت'); return;
       }
       if (a === 'filter') { UI.tag = el.dataset.tag || null; render(); return; }
+      if (a === 'palette') { S.settings.palette = el.dataset.palette; applyPalette(); persist(); render(); return; }
+      if (a === 'font') { S.settings.font = el.dataset.font; applyFont(); persist(); render(); return; }
+      if (a === 'mic') { startDictation(el.dataset.date, el); return; }
+      if (a === 'closesheet') { closeSheet(); return; }
       if (a === 'theme') { S.settings.theme = S.settings.theme === 'night' ? 'paper' : 'night'; applyTheme(); persist(); render(); return; }
       if (a === 'setpin') {
         const pin = prompt('اكتبي رقم سري (٤ أرقام على الأقل). خليه حاجة تفتكريها.');
@@ -662,11 +764,7 @@
         toast('نزّلنا النسخة'); return;
       }
       if (a === 'exportmd') { download(`noon-diary-${todayISO()}.md`, toMarkdown(), 'text/markdown;charset=utf-8'); toast('نزّلنا النص'); return; }
-      if (a === 'install') {
-        if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
-        else toast('من قائمة المتصفح: إضافة إلى الشاشة الرئيسية');
-        return;
-      }
+      if (a === 'install') { installFlow(); return; }
       if (a === 'wipe') {
         if (!confirm('هتمسحي كل الصفحات من الجهاز. مفيش رجعة. متأكدة؟')) return;
         S.entries = {}; await persist(); location.hash = '#/day'; render(); toast('اتمسح كله'); return;

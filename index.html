@@ -31,6 +31,7 @@
     <a href="#/day" data-nav="day">النهاردة</a>
     <a href="#/month" data-nav="month">الشهر</a>
     <a href="#/archive" data-nav="archive">دفترك</a>
+    <button class="btn btn-gold install-top" data-act="install" type="button">ثبّتي نون</button>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي" title="ليل / نهار">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
     </button>
@@ -63,6 +64,14 @@
       <input class="pin-input" id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="الرقم السري">
       <button class="btn btn-gold" type="submit">افتحي</button>
     </form>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-in">
+    <h3 id="sheetTitle"></h3>
+    <div id="sheetBody"></div>
+    <button class="btn" data-act="closesheet" type="button">تمام</button>
   </div>
 </div>
 
