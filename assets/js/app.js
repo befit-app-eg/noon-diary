@@ -199,7 +199,7 @@
       const d = addDays(d0, -i); const k = isoOf(d);
       days.push(`<i class="${hasContent(S.entries[k]) ? 'on' : ''} ${k === todayISO() ? 'today' : ''}" title="${WD[d.getDay()]} ${ar(d.getDate())}"></i>`);
     }
-    return `<div class="card">
+    return `<div class="card card--plate">
       <div class="streak">
         <div class="streak-num">${ar(n)}</div>
         <div class="streak-txt"><b>${n === 1 ? 'يوم واحد ورا بعض' : num(n) + ' أيام ورا بعض'}</b>أطول سلسلة: ${best === 1 ? 'يوم واحد' : num(best) + ' أيام'}</div>
@@ -220,7 +220,7 @@
       cells += `<button class="mini-day ${k === todayISO() ? 'today' : ''} ${k === date ? 'is-sel' : ''}" data-act="go" data-date="${k}" title="${ar(day)} ${MONTHS[m]}">${ar(day)}${has && e.mood ? `<span class="m" style="background:${moodColor(e.mood)}"></span>` : has ? '<span class="m" style="background:var(--ink-3)"></span>' : ''}</button>`;
     }
     const prevM = new Date(y, m - 1, 1), nextM = new Date(y, m + 1, 1);
-    return `<div class="card">
+    return `<div class="card card--plate">
       <div class="cal-head">
         <b>${MONTHS[m]} ${ar(y)}</b>
         <span class="cal-nav">
@@ -238,7 +238,7 @@
     if (past.length) {
       const k = past[0], e = S.entries[k];
       const y = dateOf(k).getFullYear();
-      return `<div class="card memory">
+      return `<div class="card card--note memory">
         <div class="eyebrow">في نفس اليوم</div>
         <div class="when">${MONTHS[dateOf(k).getMonth()]} ${ar(y)}</div>
         <p>${esc(e.text || e.gratitude || '')}</p>
@@ -248,14 +248,14 @@
     const all = Object.keys(S.entries).filter((k) => hasContent(S.entries[k]) && k !== date);
     if (all.length > 6) {
       const k = all[Math.floor(Math.random() * all.length)], e = S.entries[k];
-      return `<div class="card memory">
+      return `<div class="card card--note memory">
         <div class="eyebrow">من دفترك</div>
         <div class="when">${WD[dateOf(k).getDay()]} ${ar(dateOf(k).getDate())} ${MONTHS[dateOf(k).getMonth()]}</div>
         <p>${esc(e.text || e.gratitude || '')}</p>
         <a href="#/day/${k}">افتحي الصفحة ←</a>
       </div>`;
     }
-    return `<div class="card memory">
+    return `<div class="card card--note memory">
       <div class="eyebrow">فكرة</div>
       <p style="margin-top:8px">كل يوم صفحة. مش لازم تكون طويلة، ومش لازم تكون حلوة. المهم إنها تبقى لك.</p>
     </div>`;
@@ -270,7 +270,8 @@
     const font = S.settings.font || 'amiri';
     const tags = e.tags || [];
     return `<div class="layout fade-in">
-      <section class="card day-card">
+      <section class="card card--paper day-card">
+        <div class="sky-hero" aria-hidden="true"><span class="orb"></span><span class="cl cl1"></span><span class="cl cl2"></span><span class="cl cl3"></span><span class="drizzle"></span><span class="stars"></span><span class="spark"><i></i><i></i><i></i></span></div>
         <div class="day-head">
           <div>
             <div class="date-block">
@@ -289,16 +290,18 @@
           </div>
         </div>
 
-        <div class="mood-cap"><span>مزاجك النهاردة</span><i></i></div>
+        <div class="sec first"><span>مزاجك النهاردة</span><i></i></div>
         <div class="mood-row">
           ${MOODS.map((m) => `<button class="mood ${e.mood === m.v ? 'is-on' : ''}" data-act="mood" data-v="${m.v}" data-date="${date}" aria-pressed="${e.mood === m.v}" title="${m.l}">${face(m.v)}<span>${m.l}</span></button>`).join('')}
         </div>
 
+        <div class="sec"><span>صور اليوم</span><i></i></div>
         <div class="photos" id="photoRow">
           ${(e.photos || []).map((p, i) => `<div class="photo"><img src="${p}" alt="صورة من اليوم"><button data-act="delphoto" data-i="${i}" data-date="${date}" aria-label="شيل الصورة">×</button></div>`).join('')}
           <label class="photo-add">＋<span>صورة</span><input type="file" accept="image/*" multiple data-photos data-date="${date}" hidden></label>
         </div>
 
+        <div class="sec"><span>كلامك</span><em>بخط إيدك</em><i></i></div>
         <div class="entry-wrap">
           <textarea class="entry-text" data-field="text" data-date="${date}" placeholder="اكتبي اللي نفسك تقوليه… مفيش حد هيكتبه غيرك.">${esc(e.text)}</textarea>
         </div>
@@ -319,23 +322,26 @@
           </div>
         </div>
 
+        <div class="sec"><span>حاجتين صغيرين</span><i></i></div>
         <div class="prompts">
           <div class="prompt-card">
             <label for="g-${date}">حاجة صغيرة حبيتها النهاردة</label>
             <textarea id="g-${date}" data-field="gratitude" data-date="${date}" rows="2" placeholder="ولو حاجة بسيطة…">${esc(e.gratitude)}</textarea>
           </div>
-          <div class="prompt-card">
+          <div class="prompt-card alt">
             <label for="s-${date}">حاجة عملتيها لنفسك</label>
             <textarea id="s-${date}" data-field="small" data-date="${date}" rows="2" placeholder="حتى لو خمس دقايق…">${esc(e.small)}</textarea>
           </div>
         </div>
 
+        <div class="sec"><span>وسوم</span><i></i></div>
         <div class="tag-row" id="tagRow">
           ${tags.map((t) => `<span class="tag">${esc(t)}<button data-act="deltag" data-tag="${esc(t)}" data-date="${date}" aria-label="شيل الوسم">×</button></span>`).join('')}
           <input class="tag-input" data-field="tagnew" data-date="${date}" placeholder="+ وسم" enterkeyhint="done" aria-label="زودي وسم">
         </div>
 
 
+        <div class="sec"><span>شكل الدفتر</span><i></i></div>
         <div class="fmt">
           <div class="fmt-g"><span class="fmt-l">المظهر</span>
             ${PALETTES.map((g) => `<button class="sw ${pal === g.id ? 'on' : ''}" data-act="palette" data-palette="${g.id}" title="${g.name}" aria-label="مظهر ${g.name}" style="background:${g.sw}"></button>`).join('')}
@@ -403,7 +409,7 @@
           <a class="icon-btn" href="#/month/${isoOf(prev).slice(0, 7)}" aria-label="الشهر اللي قبله">${chev('prev')}</a>
         </div>
       </div>
-      <div class="card" style="padding:clamp(12px,2vw,20px)">
+      <div class="card card--panel" style="padding:clamp(12px,2vw,20px)">
         <div class="month-grid">
           ${SAT_FIRST.map((w) => `<div class="wd">${w}</div>`).join('')}
           ${cells}
@@ -478,7 +484,7 @@
         <a class="btn" href="#/day">رجوع</a>
       </div>
 
-      <div class="card set-block">
+      <div class="card card--plate set-block">
         <div class="set-row">
           <div><h3>الوضع الليلي</h3><p>ورق ناعم بالنهار، وحبر دافي بالليل.</p></div>
           <button class="btn" data-act="theme">${S.settings.theme === 'night' ? 'رجّعي النهاري' : 'شغّلي الليلي'}</button>
