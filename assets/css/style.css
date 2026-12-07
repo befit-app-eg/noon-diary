@@ -782,3 +782,26 @@ body::before{
 .sky-hero .cl1{inset-inline-start:4%;top:36px}
 .sky-hero .cl2{inset-inline-start:62%;top:14px}
 .sky-hero .cl3{inset-inline-start:38%;top:56px;opacity:.55}
+
+/* ---- عمق أكبر في السماء ---- */
+.sky-hero{
+  background:
+    radial-gradient(56% 78% at 26% 2%, color-mix(in srgb,var(--sun) 34%,transparent), transparent 62%),
+    linear-gradient(180deg,
+      color-mix(in srgb,var(--gold) 33%, var(--paper-2)),
+      color-mix(in srgb,var(--gold) 12%, var(--paper-2)) 48%,
+      var(--paper-2) 92%);
+}
+[data-theme="night"] .sky-hero{
+  background:
+    radial-gradient(52% 70% at 24% 2%, color-mix(in srgb,var(--sun) 16%,transparent), transparent 60%),
+    linear-gradient(180deg,#26201A,#1B1611 64%,var(--paper-2));
+}
+.sky-hero .orb{
+  width:34px;height:34px;top:6px;
+  box-shadow:0 0 44px 16px color-mix(in srgb,var(--sun) 24%,transparent),
+             0 0 12px 3px color-mix(in srgb,var(--sun) 34%,transparent);
+}
+.sky-hero .cl3{width:132px;height:12px;filter:blur(3px);opacity:.5;inset-inline-start:30%;top:52px}
+.sky-hero .cl1{filter:blur(.8px)}
+.sky-hero .cl2{filter:blur(1.6px);opacity:.7}

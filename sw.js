@@ -1,5 +1,5 @@
 /* نون — خدمة العمل أوفلاين */
-const CACHE = 'noon-v4';
+const CACHE = 'noon-v5';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './assets/css/style.css', './assets/css/fonts.css',
